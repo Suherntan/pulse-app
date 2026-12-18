@@ -1,8 +1,8 @@
 name: Lead finder
 
 on:
-  schedule:
-    - cron: "0 1 * * 1"   # every Monday 09:00 Malaysia time
+  # schedule:   # paused 18 Dec 2026 at Su's request
+    # - cron: "0 1 * * 1"   # every Monday 09:00 Malaysia time
   workflow_dispatch:       # "Run workflow" button
 
 permissions:
