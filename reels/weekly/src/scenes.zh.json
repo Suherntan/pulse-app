@@ -1,0 +1,105 @@
+[
+  {
+    "id": "hook",
+    "type": "hook",
+    "shout": true,
+    "voice": "zf_017",
+    "speed": 1.65,
+    "say": "报税的朋友注意，不然就亏大了！",
+    "caption": "报税的朋友注意，不然就亏大了！",
+    "data": {
+      "icon": "calendar-clock",
+      "big": "报税注意！",
+      "sub": "不然就亏大了",
+      "color": "red"
+    }
+  },
+  {
+    "id": "title",
+    "type": "title",
+    "say": "十二月三十一号之前，这张扣税清单收好好啦。",
+    "caption": "12月31日前，扣税清单收好好啦！",
+    "data": {
+      "kicker": "年底扣税",
+      "title": "清单收好好"
+    }
+  },
+  {
+    "id": "insurance",
+    "type": "rows",
+    "say": "第一，保险。人寿保险、家庭伊斯兰保险，还有医疗和教育保险，都要查一下哦。",
+    "caption": "人寿、伊斯兰、医疗和教育保险",
+    "data": {
+      "header": { "n": 1, "label": "查一查", "title": "保险" },
+      "rows": [
+        { "e": "shield-check", "label": "人寿保险" },
+        { "e": "umbrella", "label": "家庭伊斯兰保险" },
+        { "e": "heart-pulse", "label": "医疗保险" },
+        { "e": "graduation-cap", "label": "教育保险" }
+      ]
+    }
+  },
+  {
+    "id": "retirement",
+    "type": "rows",
+    "say": "第二，退休。公积金，还有私人退休计划，记得算进去咯。",
+    "caption": "EPF 公积金和 PRS 记得算进去咯",
+    "data": {
+      "header": { "n": 2, "label": "算进去", "title": "退休" },
+      "rows": [
+        { "e": "landmark", "label": "EPF 公积金" },
+        { "e": "piggy-bank", "label": "PRS 私人退休计划" }
+      ]
+    }
+  },
+  {
+    "id": "family",
+    "type": "rows",
+    "say": "第三，家庭和生活。孩子的教育储蓄，还有书本、电子产品、网络、健身，都看一看嘛。",
+    "caption": "SSPN、书本、电子产品、网络、健身",
+    "data": {
+      "header": { "n": 3, "label": "看一看", "title": "家庭和生活" },
+      "rows": [
+        { "e": "baby", "label": "SSPN 教育储蓄" },
+        { "e": "book-open", "label": "书本" },
+        { "e": "smartphone", "label": "电子产品、网络" },
+        { "e": "dumbbell", "label": "健身" }
+      ]
+    }
+  },
+  {
+    "id": "receipts",
+    "type": "rows",
+    "say": "第四，所有收据和单据，放在同一个文件夹，收好好喔。",
+    "caption": "收据单据放同一个文件夹，收好好喔",
+    "data": {
+      "header": { "n": 4, "label": "收好好", "title": "收据单据" },
+      "rows": [
+        { "e": "receipt", "label": "所有收据" },
+        { "e": "file-text", "label": "所有单据" },
+        { "e": "folder-open", "label": "同一个文件夹" }
+      ]
+    }
+  },
+  {
+    "id": "good",
+    "type": "statement",
+    "say": "不需要为了扣税乱花钱啦！原本就要做的事，记得年底前完成。",
+    "caption": "不需要为了扣税乱花钱啦！",
+    "data": {
+      "lines": ["别为扣税乱花钱", "该做的年底前做"],
+      "icon": "calendar-clock"
+    }
+  },
+  {
+    "id": "cta",
+    "type": "cta",
+    "say": "转给每年都最后一刻报税的朋友，需要帮忙看看，私信我喔！",
+    "caption": "转给最后一刻报税的朋友，需要帮忙私信我喔！",
+    "data": {
+      "lead": "身边有最后一刻才报税的朋友吗？",
+      "line": "转发给他们",
+      "disclaimer": "以上为一般资讯，不构成理财建议，请以 LHDN 最新规定为准。"
+    }
+  }
+]

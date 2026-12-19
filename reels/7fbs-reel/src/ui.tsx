@@ -175,10 +175,13 @@ export const Caption: React.FC<{ text: string; voiceFrames: number }> = ({ text,
               fontSize: 62,
               lineHeight: 1.15,
               color: current ? C.gold : C.white,
-              opacity: shown ? 1 : 0.18,
+              opacity: shown ? 1 : 0.45,
               transform: `scale(${current ? 1.08 : 1})`,
               display: "inline-block",
-              textShadow: "0 3px 10px rgba(0,0,0,0.8)",
+              // thick black outline (drawn behind the letters) so captions read on bright clips
+              WebkitTextStroke: "10px #000",
+              paintOrder: "stroke fill",
+              textShadow: "0 4px 12px rgba(0,0,0,0.9)",
             }}
           >
             {w}

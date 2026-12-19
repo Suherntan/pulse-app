@@ -169,8 +169,7 @@ export const Gap3: React.FC = () => {
           }}
         >
           <Text size={96} color={C.bg1} style={{ textShadow: "none" }}>
-            {money(120000 + t * 130000)}
-            {t > 0.99 ? "+" : ""}
+            {t > 0.99 ? "RM250,000+" : money(Math.round((120000 + t * 130000) / 1000) * 1000)}
           </Text>
         </div>
       </Center>
@@ -212,7 +211,7 @@ export const Gap4: React.FC = () => {
           {Stat("Prices (inflation)", "3.5%", C.red, "▲▲▲", b)}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 30, marginTop: 50, opacity: shrink > 0 ? 1 : 0 }}>
-          <Emoji e="🐷" size={140} style={{ transform: `scale(${1 - shrink * 0.4})` }} />
+          <Emoji e="💰" size={140} style={{ transform: `scale(${1 - shrink * 0.4})` }} />
           <Text size={52} style={{ textAlign: "left" }}>
             RM100,000 today<br />
             <span style={{ color: C.red }}>= {money(100000 - shrink * 27000)}</span> in 10 yrs

@@ -5,7 +5,7 @@ import { KokoroTTS } from "kokoro-js";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 const VOICE = process.env.VOICE || "af_heart"; // try: am_michael, am_fenrir, bf_emma, af_bella
-const SPEED = Number(process.env.SPEED || 1.12);
+const SPEED = Number(process.env.SPEED || 1.2);
 
 const scenes = JSON.parse(readFileSync("src/scenes.json", "utf8"));
 mkdirSync("public/vo", { recursive: true });

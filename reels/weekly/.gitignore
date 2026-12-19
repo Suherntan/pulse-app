@@ -1,0 +1,7 @@
+node_modules/
+out/
+public/vo/
+.env.local
+voices/
+src/active.json
+.venv-voice/

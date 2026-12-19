@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "voice": "node scripts/voice.mjs",
-    "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts FBSReel out/7FBS-reel.mp4"
+    "studio": "node scripts/broll.mjs && remotion studio src/index.ts",
+    "render": "node scripts/broll.mjs && remotion render src/index.ts FBSReel out/7FBS-reel.mp4"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.539",

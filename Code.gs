@@ -682,6 +682,10 @@ function doGet(e) {
         return jsonResponse(getAllSheetData());
       case 'fetchSheet':
         return jsonResponse(getSheetDataByName(e.parameter.sheet));
+      // Weekly video: the "Approve" button in the email (see Social.gs)
+      case 'socialApprove':
+        return HtmlService.createHtmlOutput(socialApprove(e.parameter.f, e.parameter.k, e.parameter.skip === '1'))
+          .addMetaTag('viewport', 'width=device-width, initial-scale=1');
       case 'reminders':
         return jsonResponse(getReminders());
       case 'weeklyStats':

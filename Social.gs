@@ -137,7 +137,7 @@ function socialQueuePost(data) {
   for (var k = 0; k < posts.length; k++) {
     var pl = String(posts[k].platform || '').toLowerCase();
     if (pl !== 'facebook' && pl !== 'instagram' && pl !== 'linkedin') return { error: 'Unknown platform: ' + pl };
-    if (pl === 'instagram' && !(data.images || []).length) return { error: 'Instagram needs at least one picture' };
+    if (pl === 'instagram' && !(data.images || []).length && !data.video) return { error: 'Instagram needs at least one picture or a video' };
   }
   var when = socialParseWhen_(data.date, data.time);
   if (!when) return { error: 'Date or time not understood' };
@@ -145,6 +145,14 @@ function socialQueuePost(data) {
 
   var ids = [];
   var images = (data.images || []).slice(0, 10);
+  if (data.video) {
+    // Weekly reel (MP4, base64) – one file; every platform posts it as a video
+    var vFolder = socialFolder_().createFolder(
+      Utilities.formatDate(when, tz, 'yyyy-MM-dd') + ' ' + String(data.title || 'Video').slice(0, 60));
+    var vBlob = Utilities.newBlob(Utilities.base64Decode(String(data.video).replace(/^data:[^,]+,/, '')), 'video/mp4', 'reel.mp4');
+    ids.push(vFolder.createFile(vBlob).getId());
+    images = [];
+  }
   if (images.length) {
     var folder = socialFolder_().createFolder(
       Utilities.formatDate(when, tz, 'yyyy-MM-dd') + ' ' + String(data.title || 'Post').slice(0, 60));
@@ -155,13 +163,16 @@ function socialQueuePost(data) {
   }
 
   var sh = socialSheet_();
+  var status = data.needsOk ? 'Needs OK' : 'Queued';   // "Needs OK" rows wait for the Approve button
   posts.forEach(function (p) {
     var name = { instagram: 'Instagram', linkedin: 'LinkedIn' }[String(p.platform).toLowerCase()] || 'Facebook';
     var at = (p.time && socialParseWhen_(data.date, p.time)) || when;  // each platform can have its own time
     p.when = Utilities.formatDate(at, tz, 'h:mm a');
+    p.at = at;
     sh.appendRow([at, Utilities.formatDate(at, tz, 'HH:mm'), name,
-      String(data.title || ''), String(p.text), ids.join(','), 'Queued', '', '', '', new Date()]);
+      String(data.title || ''), String(p.text), ids.join(','), status, '', '', '', new Date()]);
   });
+  if (data.needsOk && ids.length) socialAskApproval_(data, posts, ids[0]);
   var s = socialStatus();
   return { ok: true, when: Utilities.formatDate(when, tz, 'EEE d MMM yyyy, h:mm a'),
     times: posts.map(function (p) { return p.when; }),
@@ -179,6 +190,58 @@ function socialQueue() {
     return { when: r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd/MM/yyyy') + ' ' + r[1] : String(r[0]),
       platform: r[2], title: r[3], status: r[6], link: r[8], error: r[9] };
   }).reverse().slice(0, 30) };
+}
+
+// ---------------------------------------------------------------------
+// Weekly video approval: the video waits as "Needs OK" until Su taps
+// Approve in the email (or changes Status to Queued in SOCIAL QUEUE).
+// ---------------------------------------------------------------------
+function socialApproveKey_(fileId) {
+  var props = pulseProps_();
+  var secret = props.getProperty('SOCIAL_APPROVE_SECRET');
+  if (!secret) { secret = Utilities.getUuid(); props.setProperty('SOCIAL_APPROVE_SECRET', secret); }
+  var sig = Utilities.computeHmacSha256Signature(String(fileId), secret);
+  return sig.slice(0, 12).map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function socialAskApproval_(data, posts, fileId) {
+  var tz = Session.getScriptTimeZone();
+  var base = String(data.approveUrl || ScriptApp.getService().getUrl() || '');
+  var link = base + (base.indexOf('?') > -1 ? '&' : '?') + 'action=socialApprove&f=' + encodeURIComponent(fileId) +
+    '&k=' + socialApproveKey_(fileId);
+  var file = DriveApp.getFileById(fileId);
+  var esc = function (s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
+  var rows = posts.map(function (p) {
+    return '<p><b>' + esc(p.platform) + '</b> – ' + Utilities.formatDate(p.at, tz, 'EEE d MMM, h:mm a') +
+      '<br><span style="white-space:pre-wrap;color:#444">' + esc(p.text) + '</span></p>';
+  }).join('');
+  var html = '<div style="font-family:Arial,sans-serif;font-size:15px;max-width:560px">' +
+    '<h2 style="color:#0B2545">Weekly video ready: ' + esc(data.title || '') + '</h2>' +
+    '<p><a href="' + file.getUrl() + '">▶ Watch the video</a> (opens in Google Drive)</p>' +
+    '<p><a href="' + link + '" style="display:inline-block;background:#F3AF3D;color:#0B2545;padding:14px 28px;' +
+    'border-radius:8px;font-weight:bold;text-decoration:none">✓ APPROVE – post it</a></p>' +
+    '<p style="color:#666">Nothing is posted until you approve. Not happy? <a href="' + link + '&skip=1">Skip this week</a>' +
+    ' or change the text in the SOCIAL QUEUE tab first, then approve.</p><hr>' + rows + '</div>';
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'PULSE: approve this week\'s video – ' + (data.title || ''),
+    htmlBody: html });
+}
+
+function socialApprove(fileId, key, skip) {
+  if (!fileId || key !== socialApproveKey_(fileId)) return '<h2>Link not valid.</h2>';
+  var sh = socialSheet_();
+  if (sh.getLastRow() < 2) return '<h2>Nothing to approve.</h2>';
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, SOCIAL_HEADERS.length).getValues();
+  var tz = Session.getScriptTimeZone(), n = 0, times = [];
+  rows.forEach(function (r, i) {
+    if (String(r[6]) !== 'Needs OK' || String(r[5]).split(',').indexOf(fileId) < 0) return;
+    sh.getRange(i + 2, 7).setValue(skip ? 'Skipped' : 'Queued');
+    times.push(r[2] + ' ' + (r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'EEE d MMM') : '') + ' ' + r[1]);
+    n++;
+  });
+  var style = '<div style="font-family:Arial,sans-serif;font-size:20px;padding:24px">';
+  if (!n) return style + '<h2>Already done ✓</h2>This video was already approved or skipped.</div>';
+  return style + (skip ? '<h2>Skipped ✓</h2>Nothing will be posted.' :
+    '<h2>Approved ✓</h2>It will post automatically:<br>' + times.join('<br>')) + '</div>';
 }
 
 // ---------------------------------------------------------------------
@@ -206,14 +269,30 @@ function socialRunQueue() {
     if (sh.getLastRow() < 2) return;
     var now = new Date();
     var rows = sh.getRange(2, 1, sh.getLastRow() - 1, SOCIAL_HEADERS.length).getValues();
+    var started = Date.now();
     rows.forEach(function (r, i) {
-      if (String(r[6]) !== 'Queued' || !(r[0] instanceof Date) || r[0] > now) return;
+      var st = String(r[6]);
+      if ((st !== 'Queued' && st !== 'Processing') || !(r[0] instanceof Date) || r[0] > now) return;
+      if (Date.now() - started > 4 * 60 * 1000) return;   // stay inside Apps Script's 6-minute limit; the rest go next run
       var rowNo = i + 2;
       try {
         var files = String(r[5] || '').split(',').filter(String);
-        var link = String(r[2]) === 'Instagram' ? socialPostInstagram_(String(r[4]), files)
-                 : String(r[2]) === 'LinkedIn' ? socialPostLinkedIn_(String(r[4]), files)
-                 : socialPostFacebook_(String(r[4]), files);
+        if (st === 'Processing') {
+          // Instagram video still being prepared last time – try to publish it now
+          var ready = socialIgPublishVideo_(String(r[9]).replace(/^IG container /, ''));
+          if (!ready) return;
+          sh.getRange(rowNo, 7, 1, 4).setValues([['Posted', new Date(), ready, '']]);
+          done++;
+          return;
+        }
+        var isVideo = files.length === 1 && DriveApp.getFileById(files[0]).getMimeType() === 'video/mp4';
+        var link = String(r[2]) === 'Instagram' ? (isVideo ? socialPostInstagramVideo_(String(r[4]), files[0]) : socialPostInstagram_(String(r[4]), files))
+                 : String(r[2]) === 'LinkedIn' ? (isVideo ? socialPostLinkedInVideo_(String(r[4]), files[0]) : socialPostLinkedIn_(String(r[4]), files))
+                 : (isVideo ? socialPostFacebookVideo_(String(r[4]), files[0]) : socialPostFacebook_(String(r[4]), files));
+        if (link.indexOf('IG container ') === 0) {
+          sh.getRange(rowNo, 7, 1, 4).setValues([['Processing', '', '', link]]);
+          return;
+        }
         sh.getRange(rowNo, 7, 1, 4).setValues([['Posted', new Date(), link, '']]);
         done++;
       } catch (e) {
@@ -221,6 +300,7 @@ function socialRunQueue() {
         failed++;
       }
     });
+    try { socialIgUnshareVideos_(); } catch (e) { /* not important */ }
   } finally {
     lock.releaseLock();
   }
@@ -445,6 +525,105 @@ function socialLiApi_(method, path, token, body) {
 // LinkedIn treats some characters as formatting – a backslash keeps them as plain text.
 function socialLiEscape_(text) {
   return String(text).replace(/[\\|{}@\[\]()<>#*_~]/g, function (c) { return '\\' + c; });
+}
+
+// ---------------------------------------------------------------------
+// Video posts (weekly reel MP4 saved in Drive)
+// ---------------------------------------------------------------------
+function socialPostFacebookVideo_(text, fileId) {
+  var props = pulseProps_();
+  var pageId = props.getProperty(SOCIAL_PROP_PAGE_ID), token = props.getProperty(SOCIAL_PROP_PAGE_TOKEN);
+  if (!pageId || !token) throw new Error('Facebook not connected (Social Posts > Connect Facebook Page)');
+  var res = socialFbRead_(UrlFetchApp.fetch('https://graph-video.facebook.com/v23.0/' + pageId + '/videos', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { description: text, access_token: token, source: DriveApp.getFileById(fileId).getBlob() }
+  }));
+  return res.id ? 'https://www.facebook.com/' + pageId + '/videos/' + res.id : '';
+}
+
+// Instagram Reel: Instagram downloads the video from a public link, then needs
+// time to prepare it. If it isn't ready within ~3 min the row becomes
+// "Processing" and the next timer run publishes it.
+function socialPostInstagramVideo_(text, fileId) {
+  var props = pulseProps_();
+  var igId = props.getProperty(SOCIAL_PROP_IG_ID), token = props.getProperty(SOCIAL_PROP_PAGE_TOKEN);
+  if (!igId || !token) throw new Error('Instagram not connected (Social Posts > Connect Facebook Page)');
+  var file = DriveApp.getFileById(fileId);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var creation = socialFbPost_(igId + '/media', { media_type: 'REELS', share_to_feed: 'true', caption: text,
+    video_url: 'https://drive.google.com/uc?export=download&id=' + fileId, access_token: token }).id;
+  return socialIgPublishVideo_(creation, 18) || ('IG container ' + creation);
+}
+
+// Returns the post link once published, or '' if Instagram is still preparing it.
+function socialIgPublishVideo_(creation, tries) {
+  var props = pulseProps_();
+  var igId = props.getProperty(SOCIAL_PROP_IG_ID), token = props.getProperty(SOCIAL_PROP_PAGE_TOKEN);
+  for (var i = 0; i < (tries || 1); i++) {
+    var st = socialFbGet_(creation, { fields: 'status_code,status', access_token: token });
+    if (st.status_code === 'FINISHED') {
+      var mediaId = socialFbPost_(igId + '/media_publish', { creation_id: creation, access_token: token }).id;
+      try { return socialFbGet_(mediaId, { fields: 'permalink', access_token: token }).permalink || 'https://www.instagram.com/'; }
+      catch (e) { return 'https://www.instagram.com/'; }
+    }
+    if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
+      throw new Error('Instagram could not use the video (' + (st.status || st.status_code) + ')');
+    }
+    if (i < (tries || 1) - 1) Utilities.sleep(10000);
+  }
+  return '';
+}
+
+// Videos are public only while Instagram fetches them; make them private again once nothing waits.
+function socialIgUnshareVideos_() {
+  var sh = socialSheet_();
+  if (sh.getLastRow() < 2) return;
+  var rows = sh.getRange(2, 1, sh.getLastRow() - 1, SOCIAL_HEADERS.length).getValues();
+  var waiting = {};
+  rows.forEach(function (r) {
+    if (String(r[2]) === 'Instagram' && /^(Queued|Processing|Needs OK)$/.test(String(r[6]))) waiting[String(r[5])] = true;
+  });
+  rows.forEach(function (r) {
+    var id = String(r[5]);
+    if (String(r[2]) !== 'Instagram' || waiting[id] || id.indexOf(',') > -1 || !id) return;
+    try {
+      var f = DriveApp.getFileById(id);
+      if (f.getMimeType() === 'video/mp4' && f.getSharingAccess() !== DriveApp.Access.PRIVATE) f.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    } catch (e) { /* file gone */ }
+  });
+}
+
+// LinkedIn video: initialise → upload in parts → finalise → wait until ready → post.
+function socialPostLinkedInVideo_(text, fileId) {
+  var props = pulseProps_();
+  var token = props.getProperty(LI_PROP_TOKEN), urn = props.getProperty(LI_PROP_URN);
+  if (!token || !urn) throw new Error('LinkedIn not connected (Social Posts > Connect LinkedIn)');
+  if (Number(props.getProperty(LI_PROP_EXPIRES) || 0) < Date.now()) throw new Error('LinkedIn login expired – Social Posts > Connect LinkedIn');
+  var bytes = DriveApp.getFileById(fileId).getBlob().getBytes();
+  var init = socialLiApi_('POST', 'videos?action=initializeUpload', token, { initializeUploadRequest: {
+    owner: urn, fileSizeBytes: bytes.length, uploadCaptions: false, uploadThumbnail: false } }).json.value;
+  var etags = init.uploadInstructions.map(function (u) {
+    var up = UrlFetchApp.fetch(u.uploadUrl, { method: 'put', muteHttpExceptions: true, contentType: 'application/octet-stream',
+      payload: bytes.slice(u.firstByte, u.lastByte + 1) });
+    if (up.getResponseCode() >= 300) throw new Error('LinkedIn video upload failed (' + up.getResponseCode() + ')');
+    var h = up.getHeaders();
+    return h.ETag || h.etag || h.Etag;
+  });
+  socialLiApi_('POST', 'videos?action=finalizeUpload', token, { finalizeUploadRequest: {
+    video: init.video, uploadToken: init.uploadToken || '', uploadedPartIds: etags } });
+  for (var i = 0; i < 18; i++) {
+    var st = socialLiApi_('GET', 'videos/' + encodeURIComponent(init.video), token).json.status;
+    if (st === 'AVAILABLE') break;
+    if (st === 'PROCESSING_FAILED') throw new Error('LinkedIn could not process the video');
+    Utilities.sleep(5000);
+  }
+  var res = socialLiApi_('POST', 'posts', token, {
+    author: urn, commentary: socialLiEscape_(text), visibility: 'PUBLIC',
+    distribution: { feedDistribution: 'MAIN_FEED', targetEntities: [], thirdPartyDistributionChannels: [] },
+    content: { media: { id: init.video } }, lifecycleState: 'PUBLISHED', isReshareDisabledByAuthor: false
+  });
+  var postUrn = res.headers['x-restli-id'] || res.headers['X-RestLi-Id'] || '';
+  return postUrn ? 'https://www.linkedin.com/feed/update/' + postUrn : 'https://www.linkedin.com/feed/';
 }
 
 // ---------------------------------------------------------------------

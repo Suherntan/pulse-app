@@ -1,0 +1,103 @@
+[
+  {
+    "id": "hook",
+    "type": "hook",
+    "say": "Filing taxes next year? Check this before thirty-first December.",
+    "caption": "Check this before 31 December.",
+    "data": {
+      "icon": "calendar-clock",
+      "big": "BEFORE 31 DEC",
+      "sub": "Filing taxes next year?",
+      "color": "red"
+    },
+    "speed": 1.0
+  },
+  {
+    "id": "title",
+    "type": "title",
+    "say": "Here's your year-end tax relief checklist.",
+    "caption": "Your year-end tax relief checklist.",
+    "data": {
+      "kicker": "YEAR-END TAX",
+      "title": "Relief checklist"
+    }
+  },
+  {
+    "id": "insurance",
+    "type": "rows",
+    "say": "First, insurance. Check your life insurance or family takaful premiums, plus medical and education insurance.",
+    "caption": "Life, takaful, medical and education insurance.",
+    "data": {
+      "header": { "n": 1, "label": "CHECK", "title": "Insurance" },
+      "rows": [
+        { "e": "shield-check", "label": "Life insurance" },
+        { "e": "umbrella", "label": "Family takaful" },
+        { "e": "heart-pulse", "label": "Medical insurance" },
+        { "e": "graduation-cap", "label": "Education insurance" }
+      ]
+    }
+  },
+  {
+    "id": "retirement",
+    "type": "rows",
+    "say": "Second, retirement. Count your E P F contributions and any P R S, your private retirement scheme.",
+    "caption": "EPF contributions and PRS.",
+    "data": {
+      "header": { "n": 2, "label": "COUNT", "title": "Retirement" },
+      "rows": [
+        { "e": "landmark", "label": "EPF contributions" },
+        { "e": "piggy-bank", "label": "PRS (private retirement)" }
+      ]
+    }
+  },
+  {
+    "id": "family",
+    "type": "rows",
+    "say": "Third, family and lifestyle. S S P N for your child's education, then books, gadgets, internet, gym and sports.",
+    "caption": "SSPN, books, gadgets, internet, gym and sports.",
+    "data": {
+      "header": { "n": 3, "label": "ADD UP", "title": "Family & lifestyle" },
+      "rows": [
+        { "e": "baby", "label": "SSPN for your child" },
+        { "e": "book-open", "label": "Books" },
+        { "e": "smartphone", "label": "Gadgets & internet" },
+        { "e": "dumbbell", "label": "Gym & sports" }
+      ]
+    }
+  },
+  {
+    "id": "receipts",
+    "type": "rows",
+    "say": "Fourth, keep every receipt and statement in one folder.",
+    "caption": "Keep every receipt in one folder.",
+    "data": {
+      "header": { "n": 4, "label": "KEEP", "title": "Your proof" },
+      "rows": [
+        { "e": "receipt", "label": "Every receipt" },
+        { "e": "file-text", "label": "Every statement" },
+        { "e": "folder-open", "label": "All in one folder" }
+      ]
+    }
+  },
+  {
+    "id": "good",
+    "type": "statement",
+    "say": "Don't spend just to claim relief. Just time what was already on your list.",
+    "caption": "Don't spend just to claim relief.",
+    "data": {
+      "lines": ["DON'T SPEND FOR RELIEF.", "TIME WHAT'S ON YOUR LIST."],
+      "icon": "calendar-clock"
+    }
+  },
+  {
+    "id": "cta",
+    "type": "cta",
+    "say": "Send this to your last-minute friend, and message me for a quick check.",
+    "caption": "Send this to your last-minute friend",
+    "data": {
+      "lead": "Know someone who files last minute?",
+      "line": "SEND THIS TO THEM",
+      "disclaimer": "General info only, not financial advice. Check the latest limits with LHDN."
+    }
+  }
+]

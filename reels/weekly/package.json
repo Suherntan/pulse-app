@@ -1,0 +1,19 @@
+{
+  "name": "weekly-reel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "voice": "node scripts/voice.mjs",
+    "studio": "remotion studio src/index.ts",
+    "build": "node scripts/build.mjs",
+    "queue": "node scripts/queue.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.539",
+    "kokoro-js": "^1.2.1",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.539"
+  }
+}
